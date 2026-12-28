@@ -1,0 +1,5 @@
+package-as: ForeverLock
+
+ignore:
+  - media
+  - .gitignore

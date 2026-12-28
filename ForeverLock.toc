@@ -1,0 +1,14 @@
+## Interface: 16001
+## Title: ForeverLock
+## Notes: Warlock helper for WoW Forever: missing DoTs on your target, proc alert and a GCD bar. /fl for options.
+## Author: Husein & Claude
+## Version: 1.7.0
+## SavedVariables: ForeverLockDB
+## DefaultState: Enabled
+## X-License: MIT
+## X-Category: Combat
+## AddonCompartmentFunc: ForeverLock_OnCompartmentClick
+## IconTexture: Interface\Icons\Spell_Shadow_ShadowBolt
+
+ForeverLock.lua
+ForeverLockUI.lua
