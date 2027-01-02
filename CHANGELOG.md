@@ -1,7 +1,15 @@
 # Changelog
 
-## Unreleased
-- Fix: the missing DoT plate and the range plate no longer show when you have no enemy target.
+## 1.9.0
+- Fix: the missing DoT plate and the range plate only show with a living enemy target, not with a friendly, dead or missing one.
+- Fix: plates set to "In combat" appear as soon as combat starts.
+- Fix: the GCD bar empties when you cancel a cast.
+- Fix: numbers on cooldowns, stones and demons follow the button size.
+- Fix: changing the scale no longer moves the plates.
+- Fix: two procs at the same time are shown side by side instead of on top of each other.
+- Fix: a trinket could be missing on the cooldown plate after login.
+- Fix: DoT icons in the DoT list are read again when an enemy's nameplate comes back.
+- New default position for the stone plate, so it does not overlap a long cooldown plate.
 
 ## 1.8.0
 - New tabbed settings window.

@@ -182,7 +182,7 @@ local DEFAULTS = {
     range = { "CENTER", "CENTER", 0, -110 },
     mana = { "CENTER", "CENTER", 0, -250 },
     hp = { "CENTER", "CENTER", 0, -271 },
-    soul = { "CENTER", "CENTER", 300, -195 },
+    soul = { "CENTER", "CENTER", 380, -195 },
     gcd  = { "CENTER", "CENTER", 0, -233 },
     proc = { "CENTER", "CENTER", 0, 140 },
     pets = { "CENTER", "CENTER", -330, -195 },
@@ -220,6 +220,13 @@ local function ApplyPosition(key)
   frame:ClearAllPoints()
   frame:SetPoint(p[1], UIParent, p[2], p[3], p[4])
   frame:SetScale(db.scale[key] or 1)
+end
+
+-- Offsets count in the plate's own scale: convert them, so that a plate grows in place and does not wander off.
+local function SetScale(key, value)
+  local p, old = db.pos[key], db.scale[key] or 1
+  p[3], p[4] = p[3] * old / value, p[4] * old / value
+  db.scale[key] = value
 end
 
 local function SavePosition(key)
@@ -408,6 +415,11 @@ local function AddCooldown(frame, showNumbers, fontSize)
     numbers:SetFont(STANDARD_TEXT_FONT, fontSize or 14, "OUTLINE")
   end
   return cd
+end
+
+local function SetCooldownFont(cd, fontSize)
+  local numbers = cd.GetCountdownFontString and cd:GetCountdownFontString()
+  if numbers then numbers:SetFont(STANDARD_TEXT_FONT, fontSize, "OUTLINE") end
 end
 
 ---------------------------------------------------------------------------------------------------------
@@ -679,12 +691,18 @@ local function GeneralTabRacials()
   return found
 end
 
+-- Right after login the game may not know an item yet: ask for it once, and build again when it arrives.
+local waitingItems = {}
 local function TrinketHasUse(slot)
   local itemID = GetInventoryItemID("player", slot)
   if not itemID then return nil end
   local getter = (C_Item and C_Item.GetItemSpell) or GetItemSpell
   local ok, name, spellID = SafeCall(getter, itemID)
   if ok and (name or spellID) then return itemID end
+  if waitingItems[itemID] == nil and C_Item and C_Item.RequestLoadItemDataByID then
+    waitingItems[itemID] = true
+    pcall(C_Item.RequestLoadItemDataByID, itemID)
+  end
 end
 
 -- Fills the cooldown plate. Entries: { spell = id } or { slot = inventory slot }, each with a group number;
@@ -714,6 +732,7 @@ local function LayoutPlate(cells, key, entries)
     local cell = cells[i] or CreateCdCell(size, anchor)
     cells[i] = cell
     cell:SetSize(size, size)
+    SetCooldownFont(cell.cd, math.floor(size / 2.4))
     cell:ClearAllPoints()
     cell:SetPoint("LEFT", anchor, "LEFT", x, 0)
     x = x + size + GAP
@@ -808,10 +827,13 @@ local function BuildProcs()
     cell:Hide()
   end
   wipe(procCells)
-  anchors.proc:SetSize(size, size)
-  for _, entry in ipairs(db.procs) do
+  -- Side by side, so two procs at the same time don't cover each other.
+  local step = size + 12
+  anchors.proc:SetSize(math.max(#db.procs * step - 12, size), size)
+  for i, entry in ipairs(db.procs) do
     local cell = CreateFrame("Frame", nil, anchors.proc)
-    cell:SetAllPoints(anchors.proc)
+    cell:SetSize(size, size)
+    cell:SetPoint("LEFT", anchors.proc, "LEFT", (i - 1) * step, 0)
     cell.container = CreateAuraSlot(cell, "player", "HELPFUL", entry.ids, function(button, owner)
       DecorateLive(button, owner, { border = { 1, 0.8, 0.1 }, borderSize = 3, fontSize = math.floor(size / 2.6),
         label = entry.label, labelSize = math.floor(size / 3.5), glow = true })
@@ -821,12 +843,13 @@ local function BuildProcs()
   -- Sample shown only in edit mode.
   if not anchors.proc.preview then
     local preview = anchors.proc:CreateTexture(nil, "ARTWORK")
-    preview:SetAllPoints()
+    preview:SetPoint("CENTER")
     preview:SetTexCoord(0.08, 0.92, 0.08, 0.92)
     preview:SetTexture(SpellIcon(686))
     preview:Hide()
     anchors.proc.preview = preview
   end
+  anchors.proc.preview:SetSize(size, size)
 end
 
 ---------------------------------------------------------------------------------------------------------
@@ -882,6 +905,9 @@ local function UpdateGcd()
     if gcd.nativeBar then gcd.nativeBar:SetAlpha(0) end
     if info.duration and info.duration > 0 and info.duration <= 2 then
       gcd.start, gcd.duration = info.startTime, info.duration
+    elseif info.duration == 0 and gcd.start then -- cast cancelled: the game gives the GCD back
+      gcd.start = nil
+      gcd.luaBar:SetValue(0)
     end
     return
   end
@@ -1083,7 +1109,7 @@ local function UpdateMana()
   if UnitPowerPercent then
     local curve = CurveConstants and CurveConstants.ScaleTo100
     local ok, percent = pcall(UnitPowerPercent, "player", MANA, false, curve)
-    if ok and percent ~= nil and pcall(mana.text.SetFormattedText, mana.text, "%.0f%%", percent) then return end
+    if ok and percent and pcall(mana.text.SetFormattedText, mana.text, "%.0f%%", percent) then return end
   end
   mana.text:SetText("")
 end
@@ -1133,7 +1159,7 @@ local function UpdateHealth()
   if UnitHealthPercent then
     local curve = CurveConstants and CurveConstants.ScaleTo100
     local ok, percent = pcall(UnitHealthPercent, "player", false, curve)
-    if ok and percent ~= nil and pcall(health.text.SetFormattedText, health.text, "%.0f%%", percent) then return end
+    if ok and percent and pcall(health.text.SetFormattedText, health.text, "%.0f%%", percent) then return end
   end
   health.text:SetText("")
 end
@@ -1228,6 +1254,15 @@ local function UseMacro(def, itemID)
   return ("/use item:%d"):format(itemID)
 end
 
+-- Buttons are reused when the size changes: their texts have to follow.
+local function SizeStoneButton(button, size)
+  button:SetSize(size, size)
+  SetCooldownFont(button.cd, math.floor(size / 2.6))
+  button.count:SetFont(STANDARD_TEXT_FONT, math.max(9, math.floor(size / 3)), "OUTLINE")
+  button.timer:SetFont(STANDARD_TEXT_FONT, math.max(8, math.floor(size / 3.5)), "OUTLINE")
+  button.label:SetFont(STANDARD_TEXT_FONT, math.max(8, math.floor(size / 4)), "OUTLINE")
+end
+
 local function CreateStoneButton(name, size, parent)
   local button = CreateFrame("Button", name, parent or anchors.soul, "SecureActionButtonTemplate")
   button:SetSize(size, size)
@@ -1308,8 +1343,8 @@ local function BuildStones()
     local itemID, inBags = PickStone(def, bag, createRank)
     local enabled = not db.disabled["stone_" .. def.key] and (createRank or inBags) and true or false
     local showCreate = enabled and createRank and true or false
-    create:SetSize(size, size)
-    use:SetSize(size, size)
+    SizeStoneButton(create, size)
+    SizeStoneButton(use, size)
     create:EnableMouse(showCreate)
     create:SetShown(showCreate)
     use:EnableMouse(enabled)
@@ -1598,7 +1633,7 @@ local function BuildDemons()
     button.labelTop:SetText(def.label)
     button.labelTop:SetShown(db.labels.petsAbove)
     button.label:SetShown(db.labels.petsBelow)
-    button:SetSize(size, size)
+    SizeStoneButton(button, size)
     button:EnableMouse(shown)
     button:SetShown(shown)
     if shown then
@@ -1925,7 +1960,7 @@ end
 local function BindRow(row, entry, unit)
   local bound = entry and (entry.id .. "@" .. tostring(unit)) or nil
   if row.bound == bound then return end
-  row.bound = bound
+  row.bound, row.unit = bound, unit
   for _, cell in ipairs(row.cells) do
     SetContainerUnit(cell.container, unit)
     if cell.container then cell.container:SetShown(unit ~= nil) end
@@ -1993,9 +2028,11 @@ local function UpdateDotList()
             row.hpText:SetFormattedText("%d%%", math.floor(hp / hpMax * 100 + 0.5))
           elseif UnitHealthPercent then
             local ok, percent = pcall(UnitHealthPercent, unit, false, CurveConstants and CurveConstants.ScaleTo100)
-            if not (ok and percent ~= nil and pcall(row.hpText.SetFormattedText, row.hpText, "%.0f%%", percent)) then
+            if not (ok and percent and pcall(row.hpText.SetFormattedText, row.hpText, "%.0f%%", percent)) then
               row.hpText:SetText("")
             end
+          else
+            row.hpText:SetText("")
           end
         end
       else
@@ -2114,7 +2151,7 @@ local function TargetIsEnemy()
   if not exists then return false end
   local okAttack, canAttack = pcall(UnitCanAttack, "player", "target")
   if okAttack and not IsSecret(canAttack) and canAttack == false then return false end
-  local okDead, dead = pcall(UnitIsDead, "target")
+  local okDead, dead = pcall(UnitIsDeadOrGhost or UnitIsDead, "target")
   if okDead and not IsSecret(dead) and dead == true then return false end
   return true
 end
@@ -2141,9 +2178,10 @@ end
 -- Plates about the current target: without an enemy target they have nothing to show, whatever their mode.
 local TARGET_PLATES = { dots = true, range = true }
 
+local inCombat = false -- at the start-of-combat event InCombatLockdown() still says no
 local function UpdateVisibility()
   local enemy = TargetIsEnemy()
-  local active = InCombatLockdown() or enemy
+  local active = inCombat or InCombatLockdown() or enemy
   for _, key in ipairs(PLATES) do
     if not SECURE_PLATES[key] then
       local mode = db.vis[key]
@@ -2288,7 +2326,7 @@ SlashCmdList.FOREVERLOCK = function(msg)
     Print(key .. (db.disabled[key] and " off" or " on"))
   elseif (cmd == "scale" or cmd == "size") and args[2] and tonumber(args[3]) then
     local key, value = args[2]:lower(), tonumber(args[3])
-    if cmd == "scale" and db.scale[key] then db.scale[key] = math.min(3, math.max(0.5, value))
+    if cmd == "scale" and db.scale[key] then SetScale(key, math.min(3, math.max(0.5, value)))
     elseif cmd == "size" and db.size[key] then db.size[key] = math.min(120, math.max(16, value))
     else Print("unknown frame " .. key) return end
     Build()
@@ -2344,6 +2382,7 @@ function FL.Reset()
 end
 function FL.GetDB() return db end
 FL.Build = Build
+function FL.SetAllScales(value) for key in pairs(db.scale) do SetScale(key, value) end end
 FL.Print = Print
 FL.SpellName = SpellName
 FL.SpellIcon = SpellIcon
@@ -2455,6 +2494,7 @@ events:SetScript("OnEvent", function(_, event, arg1, arg2, arg3, arg4)
     Build()
     Print("loaded, /fl opens the settings")
   elseif event == "PLAYER_REGEN_ENABLED" then
+    inCombat = false
     if pendingBuild then Build() elseif stones.dirty then stones.dirty = nil ; StoneBagsChanged() end
     UpdateVisibility()
   elseif event == "PLAYER_TARGET_CHANGED" or event == "PLAYER_ENTERING_WORLD" then
@@ -2462,6 +2502,7 @@ events:SetScript("OnEvent", function(_, event, arg1, arg2, arg3, arg4)
     C_Timer.After(0, RefreshTargetContainers)
     UpdateVisibility()
     UpdateDotList()
+    if event == "PLAYER_ENTERING_WORLD" then UpdateMana() ; UpdateHealth() end
   elseif event == "UNIT_POWER_UPDATE" or event == "UNIT_POWER_FREQUENT" or event == "UNIT_MAXPOWER" then
     UpdateMana()
   elseif event == "UNIT_HEALTH" or event == "UNIT_MAXHEALTH" then
@@ -2477,11 +2518,18 @@ events:SetScript("OnEvent", function(_, event, arg1, arg2, arg3, arg4)
   elseif event == "UNIT_DIED" then
     RemoveDotTarget("guid", arg1)
     UpdateDotList()
+    UpdateVisibility()
   elseif event == "NAME_PLATE_UNIT_ADDED" or event == "PLAYER_FOCUS_CHANGED" or event == "UPDATE_MOUSEOVER_UNIT" then
+    if event == "NAME_PLATE_UNIT_ADDED" then -- a nameplate that came back: its icons must be read again
+      for _, row in ipairs(dotlist.rows) do
+        if row.unit and row.unit == arg1 then row.bound = nil end
+      end
+    end
     if #dotlist.entries > 0 then UpdateDotList() end
   elseif event == "UNIT_SPELLCAST_SENT" then
     DotCastSent(arg2, arg3, arg4)
   elseif event == "PLAYER_REGEN_DISABLED" then
+    inCombat = true
     -- Last moment the plates with clickable buttons may still be touched.
     for key in pairs(SECURE_PLATES) do
       if anchors[key].moving then anchors[key].mover:GetScript("OnDragStop")() end
@@ -2512,6 +2560,7 @@ events:SetScript("OnEvent", function(_, event, arg1, arg2, arg3, arg4)
     UpdateStones()
   elseif event == "GET_ITEM_INFO_RECEIVED" then
     if STONE_BASES[arg1] then StoneBagsChanged() end
+    if waitingItems[arg1] then waitingItems[arg1] = false ; QueueBuild() end
   else
     QueueBuild()
   end

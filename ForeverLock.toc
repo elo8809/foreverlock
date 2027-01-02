@@ -2,7 +2,7 @@
 ## Title: ForeverLock
 ## Notes: Warlock helper for WoW Forever: missing DoTs, multi-target DoT list, cooldowns, procs, stones, demon plate, summon messages. /fl for options.
 ## Author: Husein & Claude
-## Version: 1.8.0
+## Version: 1.9.0
 ## SavedVariables: ForeverLockDB
 ## DefaultState: Enabled
 ## X-License: MIT

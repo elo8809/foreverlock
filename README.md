@@ -1,6 +1,6 @@
 # ForeverLock
 
-![ForeverLock in combat](media/screenshot.jpg)
+![ForeverLock in combat](media/1-everything-in-one-fight.jpg)
 
 A warlock helper for **World of Warcraft: Forever** (client 1.60.1).
 

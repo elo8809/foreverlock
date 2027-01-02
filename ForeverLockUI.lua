@@ -211,7 +211,7 @@ local function BuildGeneral(page)
   Header(page, "Scale", x, y)
   Slider(page, "Overall scale", x + 4, y - 22, 0.5, 2, 0.05,
     function() return FL.GetDB().scale.dots end,
-    function(v) for key in pairs(FL.GetDB().scale) do FL.GetDB().scale[key] = v end end, "%.2f")
+    FL.SetAllScales, "%.2f")
 
   y = y - 60
   Header(page, "DoT list", x, y)
