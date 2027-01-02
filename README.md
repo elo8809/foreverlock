@@ -19,7 +19,7 @@ WoW Forever hides most combat data from addons. ForeverLock uses the client's ow
 - **Stone plate**: Soulstone, Healthstone, Firestone and Spellstone, each with a CREATE and a USE button, separated by lines. USE puts the Soulstone on your friendly target (or yourself) and applies Firestone / Spellstone straight to your equipped main-hand weapon. Stone count, cooldown and weapon imbue time (minutes, seconds in the last minute). The Healthstone CREATE button shows how many you can make, and CREATE buttons grey out when you have no Soul Shard.
 - **Demon plate**: one summon button for every demon you have learned, with the number you can still summon (Soul Shards, Infernal Stones, Demonic Figurines). Grey when you have none left, green border on the demon that is out.
 - **Summon messages**: casting Ritual of Summoning posts your own message to raid/party/instance chat and whispers the player you summon. `%t` = that player, `%p` = you, `%z` = zone.
-- **Per-plate visibility**: every plate can be set to Always, In combat (or enemy targeted) or Hidden. Single spells, stones and demons can be switched off. Text above and below the stone and demon buttons is optional (off by default).
+- **Per-plate visibility**: every plate can be set to Always, With target (only while you target a living enemy) or Hidden. Single spells, stones and demons can be switched off. Text above and below the stone and demon buttons is optional (off by default).
 - Every frame can be moved in **Edit Mode** or with `/fl move`.
 - A tabbed **settings window** (`/fl`, the addon compartment button, or Options > AddOns).
 
@@ -32,7 +32,7 @@ WoW Forever hides most combat data from addons. ForeverLock uses the client's ow
 | `/fl move` | Unlock / lock the frames |
 | `/fl spec auto\|aff\|demo\|destro` | Choose the DoT set |
 | `/fl toggle <name>` | Turn a single icon, stone or demon on or off |
-| `/fl show <plate> always\|combat\|hidden` | Set when a plate is shown |
+| `/fl show <plate> always\|target\|hidden` | Set when a plate is shown |
 | `/fl summon` | Print the summon messages without sending them |
 | `/fl proc add <spellID> <LABEL>` | Add a proc to the proc alert |
 | `/fl ids` | Print your buffs and your debuffs on the target with spell IDs (out of combat) |

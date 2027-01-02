@@ -182,7 +182,7 @@ local PLATE_NAMES = {
   dots = "Missing DoT plate", range = "Range plate", cds = "Cooldown plate", proc = "Proc alert",
   gcd = "GCD bar", mana = "Mana bar", hp = "Health bar", soul = "Stone plate", pets = "Demon plate", dotlist = "DoT list (multi-target)",
 }
-local MODES = { { "always", "Always" }, { "combat", "In combat" }, { "hidden", "Hidden" } }
+local MODES = { { "always", "Always" }, { "combat", "With target" }, { "hidden", "Hidden" } }
 
 local function BuildGeneral(page)
   local x, y = 16, -10
@@ -232,7 +232,7 @@ end
 
 local function BuildPlates(page)
   local x, y = 16, -10
-  Header(page, "Show each plate   (In combat = fighting or enemy targeted; DoT and range plate: enemy targeted)", x, y)
+  Header(page, "Show each plate   (With target = only while you target a living enemy)", x, y)
   y = y - 20
   for _, key in ipairs(FL.PLATES) do
     Label(page, PLATE_NAMES[key], x, y - 4, "GameFontHighlight")
