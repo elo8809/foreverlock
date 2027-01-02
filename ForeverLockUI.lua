@@ -232,7 +232,7 @@ end
 
 local function BuildPlates(page)
   local x, y = 16, -10
-  Header(page, "Show each plate   (In combat = in combat or while you target an enemy)", x, y)
+  Header(page, "Show each plate   (In combat = fighting or enemy targeted; DoT and range plate: enemy targeted)", x, y)
   y = y - 20
   for _, key in ipairs(FL.PLATES) do
     Label(page, PLATE_NAMES[key], x, y - 4, "GameFontHighlight")

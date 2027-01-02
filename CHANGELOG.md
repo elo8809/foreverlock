@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+- Fix: the missing DoT plate and the range plate no longer show in combat when you have no enemy target.
+
 ## 1.8.0
 - New tabbed settings window.
 - Every plate can be set to Always, In combat or Hidden (old "always show" options are carried over).

@@ -143,7 +143,8 @@ local PROC_DEFAULTS = {
 
 local GCD_SPELLS = { 29515, 61304 }
 
--- Plates and their visibility modes: "always", "combat" (in combat or with an enemy targeted), "hidden".
+-- Plates and their visibility modes: "always", "combat" (in combat or with an enemy targeted;
+-- the DoT and range plates only with an enemy targeted), "hidden".
 local PLATES = { "dots", "range", "cds", "proc", "gcd", "mana", "hp", "soul", "pets", "dotlist" }
 
 -- These hold clickable (secure) buttons: the game lets them move, show and hide only out of combat.
@@ -2137,12 +2138,16 @@ local function ApplySecureVisibility()
   end
 end
 
+-- These say something about the target only: fighting without an enemy target must not show them.
+local TARGET_PLATES = { dots = true, range = true }
+
 local function UpdateVisibility()
-  local active = InCombatLockdown() or TargetIsEnemy()
+  local enemy = TargetIsEnemy()
+  local active = InCombatLockdown() or enemy
   for _, key in ipairs(PLATES) do
     if not SECURE_PLATES[key] then
       local mode = db.vis[key]
-      local show = editing or mode == "always" or (mode == "combat" and active)
+      local show = editing or mode == "always" or (mode == "combat" and (TARGET_PLATES[key] and enemy or not TARGET_PLATES[key] and active))
       anchors[key]:SetAlpha(show and 1 or 0)
     end
   end
