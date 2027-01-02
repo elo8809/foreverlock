@@ -143,8 +143,8 @@ local PROC_DEFAULTS = {
 
 local GCD_SPELLS = { 29515, 61304 }
 
--- Plates and their visibility modes: "always", "combat" (only while a living enemy is
--- targeted, in or out of combat; shown as "With target"), "hidden".
+-- Plates and their visibility modes: "always", "combat" (in combat or with an enemy
+-- targeted), "hidden". The DoT and range plates also need an enemy target, see TARGET_PLATES.
 local PLATES = { "dots", "range", "cds", "proc", "gcd", "mana", "hp", "soul", "pets", "dotlist" }
 
 -- These hold clickable (secure) buttons: the game lets them move, show and hide only out of combat.
@@ -2126,7 +2126,7 @@ local function ApplySecureVisibility()
     local mode, condition = db.vis[key], "show"
     if editing or mode == "always" then condition = "show"
     elseif mode == "hidden" then condition = "hide"
-    else condition = "[harm,nodead] show; hide" end
+    else condition = "[combat] show; [harm,nodead] show; hide" end
     if condition ~= drivers[key] then
       drivers[key] = condition
       if RegisterStateDriver then
@@ -2138,12 +2138,18 @@ local function ApplySecureVisibility()
   end
 end
 
+-- Plates about the current target: without an enemy target they have nothing to show, whatever their mode.
+local TARGET_PLATES = { dots = true, range = true }
+
 local function UpdateVisibility()
   local enemy = TargetIsEnemy()
+  local active = InCombatLockdown() or enemy
   for _, key in ipairs(PLATES) do
     if not SECURE_PLATES[key] then
       local mode = db.vis[key]
-      local show = editing or mode == "always" or (mode == "combat" and enemy)
+      local show = mode == "always" or (mode == "combat" and active)
+      if TARGET_PLATES[key] then show = show and enemy end
+      show = show or editing
       anchors[key]:SetAlpha(show and 1 or 0)
     end
   end
@@ -2240,7 +2246,7 @@ local function Help()
   Print("  /fl move  - unlock / lock frames (also in Edit Mode)")
   Print("  /fl spec auto|aff|demo|destro  - DoT set (now: " .. tostring(FL.spec) .. ", setting: " .. db.spec .. ")")
   Print("  /fl toggle curse|bane|corruption|siphon|immolate|amplify|deathcoil|feldom|howl|shadowburn|conflag|shadowward|racials|trinkets|stone_soul|stone_health|stone_fire|stone_spell|demon_imp|demon_voidwalker|demon_succubus|demon_incubus|demon_felhunter|demon_infernal|demon_doomguard")
-  Print("  /fl show <plate> always|target|hidden  - plates: " .. table.concat(PLATES, ", ") .. " (soul = stones, pets = demons)")
+  Print("  /fl show <plate> always|combat|hidden  - plates: " .. table.concat(PLATES, ", ") .. " (soul = stones, pets = demons)")
   Print("  /fl scale <plate> <0.5-3>")
   Print("  /fl size dots|cds|proc|range|soul|pets|dotlist <pixels>   (bar widths: settings window, Plates tab)")
   Print("  /fl summon test  - show the summon messages without sending them")
@@ -2289,13 +2295,12 @@ SlashCmdList.FOREVERLOCK = function(msg)
   elseif cmd == "show" and args[2] and args[3] then
     local key, mode = args[2]:lower(), args[3]:lower()
     if key == "stones" then key = "soul" elseif key == "demons" then key = "pets" end
-    if mode == "target" then mode = "combat" end
     if db.vis[key] and (mode == "always" or mode == "combat" or mode == "hidden") then
       db.vis[key] = mode
       UpdateVisibility()
-      Print(key .. ": " .. (mode == "combat" and "with target" or mode))
+      Print(key .. ": " .. mode)
     else
-      Print("use /fl show <plate> always|target|hidden")
+      Print("use /fl show <plate> always|combat|hidden")
     end
   elseif cmd == "summon" then
     AnnounceSummon(true)

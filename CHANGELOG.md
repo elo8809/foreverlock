@@ -1,7 +1,7 @@
 # Changelog
 
 ## Unreleased
-- The "In combat" setting is now "With target": plates show only while you target a living enemy, no longer just because you are in combat.
+- Fix: the missing DoT plate and the range plate no longer show when you have no enemy target.
 
 ## 1.8.0
 - New tabbed settings window.
