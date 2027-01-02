@@ -1,8 +1,8 @@
 ## Interface: 16001
 ## Title: ForeverLock
-## Notes: Warlock helper for WoW Forever: missing DoTs on your target, proc alert and a GCD bar. /fl for options.
+## Notes: Warlock helper for WoW Forever: missing DoTs, multi-target DoT list, cooldowns, procs, stones, demon plate, summon messages. /fl for options.
 ## Author: Husein & Claude
-## Version: 1.7.0
+## Version: 1.8.0
 ## SavedVariables: ForeverLockDB
 ## DefaultState: Enabled
 ## X-License: MIT
